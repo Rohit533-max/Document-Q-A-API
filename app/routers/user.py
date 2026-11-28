@@ -49,7 +49,7 @@ def get_selected_user(id : int, db : Session = Depends(get_db)):
 
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="User not Found!"
         )
     return user
