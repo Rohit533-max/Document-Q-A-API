@@ -26,17 +26,11 @@ def upgrade() -> None:
         op.create_table(
             "user_table",
             sa.Column("id", sa.Integer(), nullable=False),
-            sa.Column("name", sa.String(), nullable=True),
+            sa.Column("name", sa.String(), nullable=False),
             sa.Column("email", sa.String(), nullable=False),
             sa.Column("password", sa.String(), nullable=False),
             sa.PrimaryKeyConstraint("id"),
             sa.UniqueConstraint("email"),
-        )
-    if "ix_user_table_id" not in {
-        index["name"] for index in inspector.get_indexes("user_table")
-    }:
-        op.create_index(
-            op.f("ix_user_table_id"), "user_table", ["id"], unique=False
         )
 
     if "document_table" not in existing_tables:
@@ -49,22 +43,14 @@ def upgrade() -> None:
                 "created_at",
                 sa.DateTime(timezone=True),
                 server_default=sa.text("(CURRENT_TIMESTAMP)"),
-                nullable=True,
+                nullable=False,
             ),
             sa.Column("owner_id", sa.Integer(), nullable=False),
             sa.ForeignKeyConstraint(["owner_id"], ["user_table.id"]),
             sa.PrimaryKeyConstraint("id"),
         )
-    if "ix_document_table_id" not in {
-        index["name"] for index in inspector.get_indexes("document_table")
-    }:
-        op.create_index(
-            op.f("ix_document_table_id"), "document_table", ["id"], unique=False
-        )
 
-
+# It reverse the changes made by the upgrade function.
 def downgrade() -> None:
-    op.drop_index(op.f("ix_document_table_id"), table_name="document_table")
     op.drop_table("document_table")
-    op.drop_index(op.f("ix_user_table_id"), table_name="user_table")
     op.drop_table("user_table")
