@@ -4,11 +4,14 @@ from app.database import get_db
 from app.models.user import User
 from app.schemas.user_schemas import UserCreate, UserResponse, UpdateUser
 from app.schemas.document_schema import DocumentResponse
+from pwdlib import PasswordHash
 
 router = APIRouter(
     prefix="/users",
     tags=["User"]
 )
+
+password_hash = PasswordHash.recommended()
 
 @router.get("/", response_model=list[UserResponse])
 def get_user(db: Session = Depends(get_db)):
@@ -24,10 +27,12 @@ def get_user(db: Session = Depends(get_db)):
 
 @router.post("/", response_model=UserResponse)
 def create_user(user: UserCreate,db: Session = Depends(get_db)):
+
+    hashed_password = password_hash.hash(user.password)
     db_user = User(
         name = user.name,
         email = user.email,
-        password = user.password
+        hashed_password = hashed_password
     )
     try:
         db.add(db_user)
@@ -35,8 +40,9 @@ def create_user(user: UserCreate,db: Session = Depends(get_db)):
         db.refresh(db_user)
         return db_user
 
-    except Exception:
+    except Exception as e:
         db.rollback()
+        print("ERROR:", repr(e))
         raise HTTPException(
             status_code=500,
             detail="Something went wrong while creating the document."

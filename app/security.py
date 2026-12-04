@@ -30,4 +30,5 @@ def create_access_token(user_id: int) -> str:
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
-print(create_access_token(1))
+c = hash_password("Rohit1123")
+print(verify_password("Rohit123",c))
