@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user_schemas import UserCreate, UserResponse
+from app.schemas.user_schemas import UserCreate, UserResponse, Login, Token
+from app.security import create_access_token
 
 from pwdlib import PasswordHash
 
@@ -48,3 +49,30 @@ def register(user: UserCreate, db : Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Something went wrong."
         )
+
+@router.post("/login", response_model=Token)
+def login(user: Login , db: Session = Depends(get_db)):
+
+    existing_user = db.query(User).filter(User.email == user.email).first()
+
+    # check weather user exist or not 
+
+    if not existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invalid Email"
+        )
+    # verify password
+    if not password_hash.verify(user.password, existing_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect Password"
+        )
+    access_token = create_access_token(
+        data = {"sub": str(existing_user.id)}
+    )
+
+    return {
+        "access_token" : access_token,
+        "token_type": "bearer"
+    }
