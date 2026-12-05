@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user_schemas import UserCreate, UserResponse, Login, Token
-from app.security import create_access_token
+from app.security import create_access_token, get_current_user
 
 from pwdlib import PasswordHash
 
@@ -69,10 +69,16 @@ def login(user: Login , db: Session = Depends(get_db)):
             detail="Incorrect Password"
         )
     access_token = create_access_token(
-        data = {"sub": str(existing_user.id)}
+        user_id = existing_user.id
     )
 
     return {
         "access_token" : access_token,
         "token_type": "bearer"
     }
+
+@router.get("/me")
+def get_me(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user
