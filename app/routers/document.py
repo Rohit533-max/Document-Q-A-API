@@ -4,6 +4,7 @@ from app.database import get_db
 from app.models.document import Document
 from app.models.user import User
 from app.schemas.document_schema import DocumentCreate, DocumentResponse, DocumentUpdate
+from app.security import get_current_user
 
 router = APIRouter(
     prefix="/document",
@@ -21,20 +22,13 @@ def get_document(db: Session= Depends(get_db)):
             detail="Something went wrong while searching this Document."
         )
 
-@router.post("/{user_id}", response_model=DocumentResponse)
-def add_document(user_id : int, docs : DocumentCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=DocumentResponse)
+def create_document(docs : DocumentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     db_doc = Document(
         title = docs.title,
         content = docs.content,
-        owner_id= user_id
+        owner_id= user.id
     )
-    user = db.query(User).filter(User.id == user_id).first()
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User Not Found!"
-        )
     try:
         db.add(db_doc)
         db.commit()
