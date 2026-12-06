@@ -11,10 +11,10 @@ router = APIRouter(
     tags=["Document"]
 )
 
-@router.get("/", response_model=list[DocumentResponse])
-def get_document(db: Session= Depends(get_db)):
+@router.get("/",response_model=list[DocumentResponse])
+def get_document(db: Session= Depends(get_db), user: User = Depends(get_current_user)):
     try:
-        docs = db.query(Document).all()
+        docs = db.query(Document).filter(Document.owner_id == user.id).all()
         return docs
     except Exception:
         raise HTTPException(
@@ -44,15 +44,14 @@ def create_document(docs : DocumentCreate, db: Session = Depends(get_db), user: 
         )
 
 @router.get("/{id}", response_model=DocumentResponse)
-def get_selected_id(id: int, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == id).first()
+def get_selected_id(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.owner_id == user.id).first()    
 
     if not doc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document not found!"
+            detail="Document not found."
         )
-
     return doc
 
 @router.patch("/{id}", response_model=DocumentResponse)
@@ -83,8 +82,8 @@ def edit_document(id: int ,docs: DocumentUpdate, db : Session = Depends(get_db))
         ) 
 
 @router.delete("/{id}")
-def delete_document(id : int, db: Session = Depends(get_db)):
-    db_doc = db.query(Document).filter(Document.id == id).first()
+def delete_document(id : int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db_doc = db.query(Document).filter(Document.owner_id == user.id, Document.id == id).first()
 
     if not db_doc:
         raise HTTPException(

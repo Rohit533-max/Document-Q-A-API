@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi import Depends, HTTPException, status
 
 from jose import jwt, JWTError
@@ -16,7 +16,9 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 30
 
 password_hash = PasswordHash.recommended()   # Argon2id
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
+
+# to authenticate
+oauth2_scheme = HTTPBearer()
 
 def hash_password(password: str) -> str:
     return password_hash.hash(password)
@@ -39,9 +41,11 @@ def decode_access_token(token: str) -> dict:
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ):
+    token = credentials.credentials
+    print("Token recieved: ",bool(token))
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -54,6 +58,7 @@ def get_current_user(
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
+        print("JWT decoded", payload)
 
         user_id = payload.get("sub")
 
@@ -61,13 +66,14 @@ def get_current_user(
             raise credentials_exception
 
         user_id = int(user_id)
-
+        print("user id", user_id)
     except (JWTError, ValueError):
         raise credentials_exception
 
     user = db.query(User).filter(
         User.id == user_id
     ).first()
+    print("Database user", user)
 
     if user is None:
         raise credentials_exception
