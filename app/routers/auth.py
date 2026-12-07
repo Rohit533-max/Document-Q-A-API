@@ -15,7 +15,7 @@ router = APIRouter(
 
 password_hash = PasswordHash.recommended()
 
-@router.post("/register", response_model=UserResponse)
+@router.post("/register", response_model=UserResponse, status_code=201)
 def register(user: UserCreate, db : Session = Depends(get_db)):
 
     # check whether the email exist 

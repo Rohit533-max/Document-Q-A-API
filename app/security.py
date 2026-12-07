@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPBearer, OAuth2PasswordRequestForm
 from fastapi import Depends, HTTPException, status
 
 from jose import jwt, JWTError
@@ -41,11 +41,10 @@ def decode_access_token(token: str) -> dict:
 
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
+    credentials: OAuth2PasswordRequestForm = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ):
     token = credentials.credentials
-    print("Token recieved: ",bool(token))
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -58,7 +57,6 @@ def get_current_user(
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
-        print("JWT decoded", payload)
 
         user_id = payload.get("sub")
 
@@ -66,14 +64,12 @@ def get_current_user(
             raise credentials_exception
 
         user_id = int(user_id)
-        print("user id", user_id)
     except (JWTError, ValueError):
         raise credentials_exception
 
     user = db.query(User).filter(
         User.id == user_id
     ).first()
-    print("Database user", user)
 
     if user is None:
         raise credentials_exception

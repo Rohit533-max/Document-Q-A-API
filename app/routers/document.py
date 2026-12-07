@@ -22,7 +22,7 @@ def get_document(db: Session= Depends(get_db), user: User = Depends(get_current_
             detail="Something went wrong while searching this Document."
         )
 
-@router.post("/", response_model=DocumentResponse)
+@router.post("/", response_model=DocumentResponse, status_code=201)
 def create_document(docs : DocumentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     db_doc = Document(
         title = docs.title,
