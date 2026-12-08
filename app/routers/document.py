@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, Form
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.document import Document
@@ -55,8 +55,8 @@ def get_selected_id(id: int, db: Session = Depends(get_db), user: User = Depends
     return doc
 
 @router.patch("/{id}", response_model=DocumentResponse)
-def edit_document(id: int ,docs: DocumentUpdate, db : Session = Depends(get_db)):
-    db_doc = db.query(Document).filter(Document.id == id).first()
+def edit_document(id: int ,docs: DocumentUpdate, db : Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db_doc = db.query(Document).filter(Document.id == id, User.id == user.id).first()
 
     if not db_doc:
         raise HTTPException(
@@ -105,4 +105,31 @@ def delete_document(id : int, db: Session = Depends(get_db), user: User = Depend
             detail="Something went wrong."
         )
 
-    
+
+@router.post("/upload",response_model=DocumentResponse)
+async def upload_files(file: UploadFile,title:str = Form(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+
+    try:
+        # read the file
+        file_content = await file.read()
+
+        # create the database object
+        db_doc = Document(
+            title = title,
+            filename = file.filename,
+            content = file_content,
+            owner_id = user.id
+        )
+
+        db.add(db_doc)
+        db.commit()
+        db.refresh(db_doc)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Something went wrong while creating this document."
+        )
+    finally:
+        await file.close()
