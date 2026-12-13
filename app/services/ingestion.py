@@ -1,13 +1,14 @@
 from pypdf import PdfReader
 import os
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from io import BytesIO
 
-def extract_text_from_pdf(pdf_path):
+def extract_text_from_pdf(content):
 
-    reader = PdfReader(pdf_path)
+    reader = PdfReader(content)
 
     # count the pages
-    pages_count = len(reader.pages)
+    #pages_count = len(reader.pages)
 
     # extract text
     text = []
@@ -21,7 +22,7 @@ def extract_text_from_pdf(pdf_path):
     if not text:
         raise ValueError("No extractable text found.")
 
-    return "".join(text)
+    return "\n".join(text)
 
     # return{
     #     'pages': pages_count,
@@ -31,8 +32,8 @@ path = os.path.abspath('pdfTest.pdf')
 
 content = extract_text_from_pdf(path)
 
-splitter = RecursiveCharacterTextSplitter(chunk_size = 50, chunk_overlap = 10)
+splitter = RecursiveCharacterTextSplitter(chunk_size = 100, chunk_overlap = 40)
 
 sol = splitter.split_text(content)
 
-print(sol)
+print(content)
