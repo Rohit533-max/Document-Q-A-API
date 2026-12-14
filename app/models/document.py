@@ -9,6 +9,12 @@ class Document(Base):
     title = Column(String, nullable= False)
     content = Column(LargeBinary, nullable= False)
     created_at = Column(DateTime(timezone=True), server_default= func.now(), nullable=False)
+    status = Column(String, nullable=False)
 
-    owner_id = Column(Integer, ForeignKey("user_table.id"),default=-1, nullable=False)
+    owner_id = Column(Integer, ForeignKey("user_table.id"), nullable=False)
     owner = relationship("User", back_populates="documents")
+    chunks = relationship(
+    "DocumentChunk",
+    back_populates="document",
+    cascade="all, delete-orphan"
+)
