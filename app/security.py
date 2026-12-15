@@ -3,11 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.security import HTTPBearer, OAuth2PasswordRequestForm
 from fastapi import Depends, HTTPException, status
 
-try:
-    import jwt
-    from jwt import InvalidTokenError as JWTError
-except ImportError:
-    from jose import jwt, JWTError  # pyright: ignore[reportMissingModuleSource]
+from jose import jwt, JWTError
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 from app.models.user import User

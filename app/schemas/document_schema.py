@@ -1,9 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
 
-class DocumentCreate(BaseModel):
-    title: str
-
 
 class DocumentResponse(BaseModel):
     id : int
@@ -13,8 +10,3 @@ class DocumentResponse(BaseModel):
     model_config = {
         "from_attributes" : True
     }
-
-class DocumentUpdate(BaseModel):
-    title : str | None = None
-    content : str | None = None
-    

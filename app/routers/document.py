@@ -1,12 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile,File, Form
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile,File, Form, BackgroundTasks
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.document import Document
 from app.models.user import User
-from app.schemas.document_schema import DocumentCreate, DocumentResponse, DocumentUpdate
+from app.schemas.document_schema import DocumentResponse
 from app.security import get_current_user
 
-import traceback
 router = APIRouter(
     prefix="/document",
     tags=["Document"]
@@ -64,6 +63,7 @@ def delete_document(id : int, db: Session = Depends(get_db), user: User = Depend
 async def upload_files(
     file: UploadFile = File(...),
     title: str = Form(...),
+    background_tasks: BackgroundTasks = BackgroundTasks(),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
