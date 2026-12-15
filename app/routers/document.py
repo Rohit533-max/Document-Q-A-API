@@ -5,7 +5,12 @@ from app.models.document import Document
 from app.models.user import User
 from app.schemas.document_schema import DocumentResponse
 from app.security import get_current_user
+import logging
+from sqlalchemy.exc import SQLAlchemyError
 
+logger = logging.getLogger(__name__)
+
+MAX_FILE_SIZE = 10 * 1024 * 1024
 router = APIRouter(
     prefix="/document",
     tags=["Document"]
@@ -62,40 +67,55 @@ def delete_document(id : int, db: Session = Depends(get_db), user: User = Depend
 @router.post("/upload", response_model=DocumentResponse)
 async def upload_files(
     file: UploadFile = File(...),
-    title: str = Form(...),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
+    title: str = Form(..., min_length=1),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user)
+    user : User = Depends(get_current_user)
 ):
-
-    # 1. Check file extension
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF files are allowed."
-        )
-
-    # 2. Check MIME type
-    if file.content_type != "application/pdf":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file type. Please upload a PDF."
-        )
-
-    # 3. Read the file
-    file_content = await file.read()
     try:
-        # 4. Check PDF signature
+        if not file.filename or not file.filename.lower().endswith(".pdf"):
+            raise HTTPException(
+                status_code=400,
+                detail="Only PDF files are allowed."
+            )
+
+        if file.content_type != "application/pdf":
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid file type. Please upload a PDF."
+            )
+        title = title.strip()
+
+        if not title:
+            raise HTTPException(
+                status_code=400,
+                detail="Please enter a File Title"
+            )
+
+        file_content = await file.read(MAX_FILE_SIZE + 1)
+
+        if not file_content:
+            raise HTTPException(
+                status_code=400,
+                detail= "File is empty"
+            )
+        elif len(file_content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code= 413,
+
+                detail="File size must not exceed 10 MB"
+            )
+
         if not file_content.startswith(b"%PDF-"):
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=400,
                 detail="Invalid PDF file."
             )
 
+
         db_doc = Document(
-            title=title,
-            content=file_content,
-            owner_id=user.id
+            title = title,
+            content = file_content,
+            owner_id = user.id
         )
 
         db.add(db_doc)
@@ -104,12 +124,25 @@ async def upload_files(
 
         return db_doc
 
-    except Exception as e:
+    except HTTPException:
+        raise
+
+    except SQLAlchemyError:
         db.rollback()
-        print(f"Upload error: {repr(e)}")
+        logger.exception("Database error while uploading document")
+
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Something went wrong while creating this document."
+            status_code=500,
+            detail="Failed to save document."
+        )
+
+    except Exception:
+        db.rollback()
+        logger.exception("Unexpected error while uploading document")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Something went wrong while uploading the document."
         )
 
     finally:
