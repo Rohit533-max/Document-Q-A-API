@@ -1,11 +1,9 @@
 from pypdf import PdfReader
-import os
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from io import BytesIO
 
 def extract_text_from_pdf(content):
 
-    reader = PdfReader(content)
+    reader = PdfReader(BytesIO(content))
 
     # count the pages
     #pages_count = len(reader.pages)
@@ -28,12 +26,3 @@ def extract_text_from_pdf(content):
     #     'pages': pages_count,
     #     'content':text
     # }
-path = os.path.abspath('pdfTest.pdf')
-
-content = extract_text_from_pdf(path)
-
-splitter = RecursiveCharacterTextSplitter(chunk_size = 100, chunk_overlap = 40)
-
-sol = splitter.split_text(content)
-
-print(content)

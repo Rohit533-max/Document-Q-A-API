@@ -12,6 +12,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SECRET_KEY = os.getenv("SECRET_KEY")  # openssl rand -hex 32
+if not SECRET_KEY:
+    raise RuntimeError("SECRET KEY environment variable is not set.")
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 30
 

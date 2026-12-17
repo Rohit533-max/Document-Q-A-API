@@ -7,103 +7,121 @@ from app.models.document_chunk import DocumentChunk
 
 logger = logging.getLogger(__name__)
 def process_document(document_id: int):
+    try:
 
-    db = SessionLocal()
+        db = SessionLocal()
+        try:
 
     # Retrieve document
-    document = db.get(Document, document_id)
+            document = db.get(Document, document_id)
 
-    if document is None:
-        logger.error("Document %s not found.", document_id)
-        return
+            if document is None:
+                logger.error("Document %s not found.", document_id)
+                return
 
-    # copy the contents into a variable
-    # # Because after closing the session, we don't want to depend on accessing the SQLAlchemy object's attributes. 
-    pdf_bytes = document.content
+            # copy the contents into a variable
+            # # Because after closing the session, we don't want to depend on accessing the SQLAlchemy object's attributes. 
+            pdf_bytes = document.content
 
-    db.close()
+            #update the status
+            document.status = "processing"
+
+            db.commit()
+        finally:
+            db.close()
 
     # Phase 2
 
-        # processing status
-    document.status = "processing"
+        content = extract_text_from_pdf(pdf_bytes)
 
-    #  Extract text from PDF
-    content = extract_text_from_pdf(document.content)
+        if not content or not content.strip():
+            raise ValueError("No extractable text found in document.")
 
-    if not content or not content.strip():
-        raise ValueError("No extractable text found in document.")
-
-    #  Split extracted text into chunks
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200
-    )
-
-    chunks = splitter.split_text(content)
-
-    if not chunks:
-        raise ValueError("No chunks generated.")
-    # Phase 3
-
-    db = SessionLocal()
-    try:
-        document = db.get(Document, document_id)
-        #checking for existing chunks in documents to prevent duplicates
-        existing_chunks = db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).all()
-
-        if existing_chunks:
-            # bulk delete the old ones
-            db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).delete(synchronize_session=False)
-
-        #  Create DocumentChunk objects
-        chunk_objects = [
-            DocumentChunk(
-                document_id=document_id,
-                content=chunk
-            )
-            for chunk in chunks
-        ]
-
-
-        #  Update document status
-        document.status = "ready"
-
-        #  Save chunks
-        db.add_all(chunk_objects)
-
-        #  Commit chunks and status together
-        db.commit()
-
-        logger.info(
-            "Document %s processed successfully. Generated %s chunks.",
-            document_id,
-            len(chunks)
+        #  Split extracted text into chunks
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=1000,
+            chunk_overlap=200
         )
 
-    except Exception:
-        #Roll back failed transaction
-        db.rollback()
+        chunks = splitter.split_text(content)
 
-        logger.exception(
+        if not chunks:
+            raise ValueError("No chunks generated.")
+
+        # Phase 3
+        try:
+            db_save = SessionLocal()
+            document = db_save.get(Document, document_id)
+
+            if document is None:
+                logger.error("Document %s not found.", document_id)
+                return
+            #checking for existing chunks in documents to prevent duplicates
+            existing_chunks = db_save.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).all()
+
+            if existing_chunks:
+                # bulk delete the old ones
+                db_save.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).delete(synchronize_session=False)
+
+            #  Create DocumentChunk objects
+            chunk_objects = [
+                DocumentChunk(
+                    document_id=document_id,
+                    content=chunk
+                )
+                for chunk in chunks
+            ]
+
+
+            #  Update document status
+            document.status = "ready"
+
+            #  Save chunks
+            db_save.add_all(chunk_objects)
+
+            #  Commit chunks and status together
+            db_save.commit()
+
+            logger.info(
+                "Document %s processed successfully. Generated %s chunks.",
+                document_id,
+                len(chunks)
+            )
+        except Exception:
+            db_save.rollback()
+            raise
+
+        finally:
+            db_save.close()
+
+    except Exception:
+            logger.exception(
             "Document processing failed: %s",
             document_id
         )
+            mark_document_failed(document_id)
+            raise
 
-        # Retrieve document again
-        try:
-            document = db.get(Document, document_id)
 
-            if document is not None:
-                document.status = "failed"
-                db.commit()
 
-        except Exception:
-            db.rollback()
-            logger.exception(
-                "Could not update document status to failed: %s",
-                document_id
-            )
+def mark_document_failed(document_id: int):
+
+    db_failure = SessionLocal()
+
+    try:
+        document = db_failure.get(Document, document_id)
+
+        if document is not None:
+            document.status = "failed"
+            db_failure.commit()
+
+    except Exception:
+        db_failure.rollback()
+
+        logger.exception(
+            "Could not mark document %s as failed",
+            document_id
+        )
 
     finally:
-        db.close()
+        db_failure.close()
