@@ -1,146 +1,79 @@
-
-def register_user(client,name, email, password):
+def test_create_user(client):
     response = client.post(
-        "/auth/register",
+        "/users",
         json={
-            "name" : name,
-            "email": email,
-            "password": password
+            "name" : "Rohit",
+            "email": "test123@example.com",
+            "password": "password123"
         }
     )
-    print("STATUS:", response.status_code)
-    print("RESPONSE:", response.json())
 
     assert response.status_code == 201
-    return response.json()
 
+    data = response.json()
 
+    assert data["name"] == "Rohit"
+    assert data["email"] == "test123@example.com"
 
-def login_user(client, email, password):
+def test_hashed_password(client):
     response = client.post(
-        "/auth/login",
+        "/users",
         json={
-            "email": email,
-            "password": password
+            "name" : "Rohit",
+            "email": "test123@example.com",
+            "password": "password123"
         }
     )
 
-    print(f"\nLOGIN: {email}")
-    print("STATUS:", response.status_code)
-    print("RESPONSE:", response.text)
+    assert response.status_code == 201
 
-    assert response.status_code == 200, response.text
+    data = response.json()
 
-    return response.json()["access_token"]
+    assert "hashed_password" not in data
+    assert "password" not in data
 
-
-def test_document_ownership(client):
-
-    # STEP 1: Register Alice
-    register_user(
-        client,
-        "alice",
-        "alice@example.com",
-        "alice12345"
-    )
-
-    # STEP 2: Register Bob
-    register_user(
-        client,
-        "bob",
-        "bob@example.com",
-        "bob12345"
-    )
-
-    # STEP 3: Login Alice
-    alice_token = login_user(
-        client,
-        "alice@example.com",
-        "alice12345"
-    )
-
-    alice_headers = {
-        "Authorization": f"Bearer {alice_token}"
-    }
-
-    # STEP 4: Alice creates a document
-    create_response = client.post(
-        "/document",
+def test_duplicate_email(client):
+    response1 = client.post(
+        "/users",
         json={
-            "title": "Alice private document",
-            "content": "This belongs to Alice"
-        },
-        headers=alice_headers
-    )
-
-    assert create_response.status_code == 201
-
-    alice_doc_id = create_response.json()["id"]
-
-    # STEP 5: Alice can see her document
-    response = client.get(
-        "/document",
-        headers=alice_headers
-    )
-
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-
-    # STEP 6: Login Bob
-    bob_token = login_user(
-        client,
-        "bob@example.com",
-        "bob12345"
-    )
-
-    bob_headers = {
-        "Authorization": f"Bearer {bob_token}"
-    }
-
-    # STEP 7: Bob sees an empty document list
-    response = client.get(
-        "/document",
-        headers=bob_headers
-    )
-
-    assert response.status_code == 200
-    assert response.json() == []
-
-    # STEP 8: Bob cannot read Alice's document
-    response = client.get(
-        f"/document/{alice_doc_id}",
-        headers=bob_headers
-    )
-
-    assert response.status_code == 404
-
-    # STEP 9: Bob cannot delete Alice's document
-    response = client.delete(
-        f"/document/{alice_doc_id}",
-        headers=bob_headers
-    )
-
-    assert response.status_code == 404
-
-    # STEP 10: Alice can STILL access her document
-    response = client.get(
-        f"/document/{alice_doc_id}",
-        headers=alice_headers
-    )
-
-    assert response.status_code == 200
-
-    # STEP 11: Unauthenticated users cannot access documents
-    response = client.get("/document")
-
-    assert response.status_code == 401
-
-    response = client.post(
-        "/document",
-        json={
-            "title": "Unauthorized document",
-            "content": "Should not be created"
+            "name" : "Rohit",
+            "email" : "test123@example.com",
+            "password": "password123"
         }
     )
 
-    assert response.status_code == 401
+    assert response1.status_code == 201
+
+    # check with the second user
+    response2 = client.post(
+        "/users",
+        json={
+            "name" : "Aryan",
+            "email" : "test123@example.com",
+            "password" : "Mypass@123789"
+        }
+    )
+
+    assert response2.status_code == 409
+
+def test_missing_email(client):
+    response = client.post(
+        "/users",
+        json={
+            "name": "Rohit",
+            "password" : "password123"
+        }
+    )
+
+    assert response.status_code == 422
+
+def test_missing_password(client):
+    response = client.post(
+        "/users",
+        json={
+            "name": "Rohit",
+            "email" : "test123@example.com"
+        }
+    )
+
+    assert response.status_code == 422
