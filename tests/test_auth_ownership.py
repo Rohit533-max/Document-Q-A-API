@@ -77,3 +77,35 @@ def test_missing_password(client):
     )
 
     assert response.status_code == 422
+
+def test_invalid_email(client):
+    response = client.post(
+        "/users",
+        json={
+            "name":"Rohit",
+            "email":"testexample.com",
+            "password": "password123"
+        }
+    )
+    assert response.status_code == 422
+
+def test_password_lenght(client):
+    response = client.post(
+            "/users",
+            json={
+                "name":"Rohit",
+                "email":"test123@example.com",
+                "password":"pas123"
+            }
+        )
+    assert response.status_code == 422
+
+def missing_name(client):
+    response = client.post(
+            "/users",
+            json={
+                "email":"test123@example.com",
+                "password":"pas123"
+            }
+        )
+    assert response.status_code == 422
