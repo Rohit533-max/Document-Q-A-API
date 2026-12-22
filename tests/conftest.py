@@ -42,3 +42,13 @@ def client():
         Base.metadata.drop_all(bind=test_engine)
 
 
+@pytest.fixture
+def db_session(client):
+    """Provide a session for the in-memory database initialized by client."""
+    db = test_session()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
