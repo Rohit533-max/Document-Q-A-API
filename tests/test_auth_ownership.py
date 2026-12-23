@@ -1,7 +1,6 @@
 from app.models.user import User
 from pydantic import EmailStr, TypeAdapter
 from app.routers.user import password_hash
-import json
 
 # user creation 
 def test_create_user(client):
@@ -368,3 +367,24 @@ def test_invalid_email(client):
     user = client.patch(f"/users/{id}",json=update)
 
     assert user.status_code == 422
+
+def test_delete_user(client):
+    response = client.post(
+        "/users",
+        json= {
+            "name": "test1",
+            "email":"test123@example.com",
+            "password":"password123"
+        }
+    )
+    assert response.status_code == 201
+    id = response.json()["id"]
+
+    action = client.delete(f"/users/{id}")
+
+    assert action.status_code == 200
+
+def test_deleted_non_existing_user(client):
+    response = client.delete(f"/users/{9999}")
+
+    assert response.status_code == 404
