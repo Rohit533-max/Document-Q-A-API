@@ -10,6 +10,8 @@ app.include_router(user_router)
 app.include_router(document_router)
 app.include_router(auth_router)
 
-@app.get("/profile")
-def get_profile(current_user = Depends(get_current_user)):
-    return current_user
+@app.get("/")
+def welcome():
+    return {
+        "message": "Welcome to API"
+    }
