@@ -10,7 +10,7 @@ if str(project_root) not in sys.path:
 
 from app.database import engine
 from app.database import Base
-from app.models import document, user  # noqa: F401
+from app.models import document, document_chunk, user  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

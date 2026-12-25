@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from fastapi.security import HTTPBearer, OAuth2PasswordRequestForm
 from fastapi import Depends, HTTPException, status
 
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 from app.database import get_db
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(Path(__file__).resolve().with_name(".env"))
 
 SECRET_KEY = os.getenv("SECRET_KEY")  # openssl rand -hex 32
 if not SECRET_KEY:

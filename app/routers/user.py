@@ -25,9 +25,18 @@ def get_user(db: Session = Depends(get_db)):
             detail="Something went wrong while searching users."
         )
 
-@router.post("/", response_model=UserResponse)
+@router.post("/", response_model=UserResponse,status_code=status.HTTP_201_CREATED)
 def create_user(user: UserCreate,db: Session = Depends(get_db)):
 
+    existing_email = db.query(User).filter(User.email == user.email).first()
+
+    if existing_email:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already exists."
+        )
+
+    
     hashed_password = password_hash.hash(user.password)
     db_user = User(
         name = user.name,
@@ -80,6 +89,7 @@ def edit_user(id: int, user: UpdateUser, db : Session = Depends(get_db)):
 
         return db_user
     except Exception:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Something went wrong while updating User."
