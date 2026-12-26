@@ -4,6 +4,7 @@ from app.services.ingestion import extract_text_from_pdf
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import logging
 from app.models.document_chunk import DocumentChunk
+from sentence_transformers import SentenceTransformer
 
 logger = logging.getLogger(__name__)
 def process_document(document_id: int):
@@ -47,6 +48,9 @@ def process_document(document_id: int):
 
         if not chunks:
             raise ValueError("No chunks generated.")
+
+        model = SentenceTransformer("all-MiniLM-L6-v2")
+        embeddings = model.encode(chunks)
 
         # Phase 3
         try:
