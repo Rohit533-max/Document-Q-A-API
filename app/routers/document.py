@@ -158,9 +158,7 @@ async def upload_files(
         db.refresh(db_doc)
 
         # trigger background process
-        background_tasks(
-            process_document,db_doc.id
-        )
+        background_tasks.add_task(process_document, db_doc.id)
 
         return db_doc
 

@@ -1,7 +1,6 @@
-
 from sqlalchemy import Column, Integer, Text, ForeignKey
 from sqlalchemy.orm import relationship
-
+from pgvector.sqlalchemy import Vector
 from app.database import Base
 
 
@@ -17,6 +16,8 @@ class DocumentChunk(Base):
     )
 
     content = Column(Text, nullable=False)
+
+    embeddings = Column(Vector(384), nullable=True)
 
     document = relationship(
         "Document",

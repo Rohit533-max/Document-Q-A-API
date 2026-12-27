@@ -71,9 +71,10 @@ def process_document(document_id: int):
             chunk_objects = [
                 DocumentChunk(
                     document_id=document_id,
-                    content=chunk
+                    content=chunk,
+                    embeddings=embedding.tolist(),
                 )
-                for chunk in chunks
+                for chunk, embedding in zip(chunks,embeddings)
             ]
 
 
