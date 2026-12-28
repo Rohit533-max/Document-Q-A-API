@@ -1,0 +1,41 @@
+from app.services.retrival import get_data
+from app.models.user import User
+from google import genai
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+client = genai.Client(
+    api_key=os.getenv("API_KEY")
+)
+
+def ask_llm(prompt: str):
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+    return response.text
+
+
+def generate_ans(query: str, user : User):
+
+    chunks = get_data(query, user)
+
+    context = ""
+    sources = []
+    for chunk in chunks:
+        title = chunk.document.title
+        content = chunk.content
+
+        context += f"Document : {title}\n Content: {content}\n\n"
+
+        sources.append({
+            "id" : chunk.document_id,
+            "title": title,
+            "text":chunk.content
+
+        })
+
+    prompt = f"Instructions: You are a helpful assistant.Answer the user's question using ONLY the provided context.Do not use your pretrained knowledge or external information.If the answer cannot be found in the provided context, respond with:'I don't know. The provided documents don't contain this information.'Do not make up facts or invent information. \n\n CONTEXT:{context} \n\n QUESTION:{query}"
+    return ask_llm(prompt)
