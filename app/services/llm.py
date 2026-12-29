@@ -3,6 +3,8 @@ from app.models.user import User
 from google import genai
 import os
 from dotenv import load_dotenv
+from app.database import SessionLocal
+from app.models.query import Query
 
 load_dotenv()
 
@@ -22,20 +24,48 @@ def generate_ans(query: str, user : User):
 
     chunks = get_data(query, user)
 
-    context = ""
-    sources = []
-    for chunk in chunks:
-        title = chunk.document.title
-        content = chunk.content
+    if not chunks:
+        answer = "I don't Know!, The provided document don't contain this information."
+        sources = []
 
-        context += f"Document : {title}\n Content: {content}\n\n"
+    else:
 
-        sources.append({
-            "id" : chunk.document_id,
-            "title": title,
-            "text":chunk.content
+        context = ""
+        sources = []
+        for chunk in chunks:
+            title = chunk.document.title
+            content = chunk.content
 
-        })
+            context += f"Document : {title}\n Content: {content}\n\n"
 
-    prompt = f"Instructions: You are a helpful assistant.Answer the user's question using ONLY the provided context.Do not use your pretrained knowledge or external information.If the answer cannot be found in the provided context, respond with:'I don't know. The provided documents don't contain this information.'Do not make up facts or invent information. \n\n CONTEXT:{context} \n\n QUESTION:{query}"
-    return ask_llm(prompt)
+            sources.append({
+                "id" : chunk.document_id,
+                "title": title,
+                "text":chunk.content
+
+            })
+
+        prompt = f"Instructions: You are a helpful assistant.Answer the user's question using ONLY the provided context.Do not use your pretrained knowledge or external information.If the answer cannot be found in the provided context, respond with:'I don't know. The provided documents don't contain this information.'Do not make up facts or invent information. \n\n CONTEXT:{context} \n\n QUESTION:{query}"
+        answer = ask_llm(prompt)
+
+    db = SessionLocal()
+    new_query = Query(
+        user_id = user.id,
+        question = query,
+        answer = answer
+    )
+    try:
+        db.add(new_query)
+        db.commit()
+        db.refresh(new_query)
+    except Exception:
+        db.rollback()
+        raise
+    
+    finally:
+        db.close()
+
+    return {
+            "answer" : answer,
+            "sources" : sources
+        }
