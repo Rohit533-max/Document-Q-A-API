@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends,HTTPException
+from fastapi import APIRouter, Depends
 from app.services.retrival import get_data
 from app.security import get_current_user
 from app.models.user import User

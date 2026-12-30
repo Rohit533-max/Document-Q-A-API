@@ -34,9 +34,7 @@ def process_document(document_id: int):
     # Phase 2
 
         content = extract_text_from_pdf(pdf_bytes)
-
-        if not content or not content.strip():
-            raise ValueError("No extractable text found in document.")
+        pages = content["text"]
 
         #  Split extracted text into chunks
         splitter = RecursiveCharacterTextSplitter(
@@ -44,13 +42,23 @@ def process_document(document_id: int):
             chunk_overlap=200
         )
 
-        chunks = splitter.split_text(content)
+        chunk_records = []
 
-        if not chunks:
+        for page in pages:
+
+            page_chunks = splitter.split_text(page["text"])
+
+            for chunk in page_chunks:
+                chunk_records.append({
+                    "content": chunk,
+                    "page_number": page["page_number"]
+                })
+
+        if not chunk_records:
             raise ValueError("No chunks generated.")
 
         model = SentenceTransformer("all-MiniLM-L6-v2")
-        embeddings = model.encode(chunks)
+        embeddings = model.encode([chunk["content"] for chunk in chunk_records])
 
         # Phase 3
         try:
@@ -71,10 +79,11 @@ def process_document(document_id: int):
             chunk_objects = [
                 DocumentChunk(
                     document_id=document_id,
-                    content=chunk,
+                    content=chunk["content"],
+                    page_number=chunk["page_number"],
                     embeddings=embedding.tolist(),
                 )
-                for chunk, embedding in zip(chunks,embeddings)
+                for chunk, embedding in zip(chunk_records,embeddings)
             ]
 
 
@@ -90,7 +99,7 @@ def process_document(document_id: int):
             logger.info(
                 "Document %s processed successfully. Generated %s chunks.",
                 document_id,
-                len(chunks)
+                len(chunk_records)
             )
         except Exception:
             db_save.rollback()

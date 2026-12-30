@@ -17,6 +17,8 @@ class DocumentChunk(Base):
 
     content = Column(Text, nullable=False)
 
+    page_number = Column(Integer,nullable=True)
+
     embeddings = Column(Vector(384), nullable=True)
 
     document = relationship(

@@ -25,7 +25,7 @@ def generate_ans(query: str, user : User):
     chunks = get_data(query, user)
 
     if not chunks:
-        answer = "I don't Know!, The provided document don't contain this information."
+        answer = "I don't Know, The provided document don't contain this information."
         sources = []
 
     else:
@@ -41,6 +41,7 @@ def generate_ans(query: str, user : User):
             sources.append({
                 "id" : chunk.document_id,
                 "title": title,
+                "page": chunk.page_number,
                 "text":chunk.content
 
             })
@@ -48,13 +49,15 @@ def generate_ans(query: str, user : User):
         prompt = f"Instructions: You are a helpful assistant.Answer the user's question using ONLY the provided context.Do not use your pretrained knowledge or external information.If the answer cannot be found in the provided context, respond with:'I don't know. The provided documents don't contain this information.'Do not make up facts or invent information. \n\n CONTEXT:{context} \n\n QUESTION:{query}"
         answer = ask_llm(prompt)
 
+    
     db = SessionLocal()
-    new_query = Query(
-        user_id = user.id,
-        question = query,
-        answer = answer
-    )
     try:
+        new_query = Query(
+            user_id = user.id,
+            question = query,
+            answer = answer
+        )
+    
         db.add(new_query)
         db.commit()
         db.refresh(new_query)

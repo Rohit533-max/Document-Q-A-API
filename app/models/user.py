@@ -16,5 +16,6 @@ class User(Base):
     )
     queries = relationship(
         "Query",
-        back_populates="user"
+        back_populates="user",
+        cascade="all, delete-orphan",
     )

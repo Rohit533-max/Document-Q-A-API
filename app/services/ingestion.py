@@ -10,19 +10,20 @@ def extract_text_from_pdf(content):
 
     # extract text
     text = []
-    for page in reader.pages:
+    page_number = 0
+    for page_number,page in enumerate(reader.pages):
         extracted_text = page.extract_text()
+        page_number +=1
 
         if extracted_text:
-            text.append(extracted_text)
+            text.append({"text":extracted_text,
+                         "page_number": page_number})
 
     # handling the empty texts
     if not text:
         raise ValueError("No extractable text found.")
 
-    return "\n".join(text)
-
-    # return{
-    #     'pages': pages_count,
-    #     'content':text
-    # }
+    return {
+        "text" : text,
+        "page_count" : page_number
+    }
