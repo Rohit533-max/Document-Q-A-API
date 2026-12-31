@@ -40,3 +40,5 @@ Create a migration after changing SQLAlchemy models:
 ```powershell
 .\venv\Scripts\python.exe -m alembic -c app\alembic.ini revision --autogenerate -m "describe the change"
 ```
+## Run fastapi in browser
+open the ./apps and run fatapi dev main.py
