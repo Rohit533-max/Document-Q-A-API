@@ -5,6 +5,7 @@ import os
 from dotenv import load_dotenv
 from app.database import SessionLocal
 from app.models.query import Query
+from app.services.document_processor import process_document
 
 load_dotenv()
 
@@ -14,7 +15,7 @@ client = genai.Client(
 
 def ask_llm(prompt: str):
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt
     )
     return response.text
@@ -23,6 +24,17 @@ def ask_llm(prompt: str):
 def generate_ans(query: str, user : User):
 
     chunks = get_data(query, user)
+
+    # Chunks created before page tracking was added have a NULL page_number.
+    # Reprocess each affected source document from its stored PDF, then retrieve
+    # again so the returned sources use the newly indexed page metadata.
+    documents_to_reprocess = {
+        chunk.document_id for chunk in chunks if chunk.page_number is None
+    }
+    if documents_to_reprocess:
+        for document_id in documents_to_reprocess:
+            process_document(document_id)
+        chunks = get_data(query, user)
 
     if not chunks:
         answer = "I don't Know, The provided document don't contain this information."

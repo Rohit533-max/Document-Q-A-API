@@ -3,6 +3,7 @@ from app.database import SessionLocal
 from app.models.document_chunk import DocumentChunk
 from app.models.document import Document
 from app.models.user import User
+from sqlalchemy.orm import joinedload
 
 # Load model once
 model = SentenceTransformer("all-MiniLM-L6-v2")
@@ -18,7 +19,7 @@ def get_data(
 
     try:
         results = (
-            db.query(DocumentChunk)
+            db.query(DocumentChunk).options(joinedload(DocumentChunk.document))
             .join(Document)
             .filter(
                 Document.owner_id == user.id,

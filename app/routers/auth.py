@@ -81,5 +81,4 @@ def login(user: Login , db: Session = Depends(get_db)):
 def get_me(
     current_user: User = Depends(get_current_user)
 ):
-    print("GET ME ROUTE EXECUTED")
     return current_user

@@ -58,32 +58,27 @@ def process_document(document_id: int):
             raise ValueError("No chunks generated.")
 
         model = SentenceTransformer("all-MiniLM-L6-v2")
-        embeddings = model.encode([chunk["content"] for chunk in chunk_records])
+
+        chunk_texts = [record["content"] for record in chunk_records]
+        embeddings = model.encode(chunk_texts)
 
         # Phase 3
         try:
             db_save = SessionLocal()
             document = db_save.get(Document, document_id)
 
-            if document is None:
-                logger.error("Document %s not found.", document_id)
-                return
-            #checking for existing chunks in documents to prevent duplicates
-            existing_chunks = db_save.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).all()
-
-            if existing_chunks:
-                # bulk delete the old ones
-                db_save.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).delete(synchronize_session=False)
+            db_save.query(DocumentChunk).filter(
+            DocumentChunk.document_id == document_id).delete(synchronize_session=False)
 
             #  Create DocumentChunk objects
             chunk_objects = [
                 DocumentChunk(
                     document_id=document_id,
-                    content=chunk["content"],
-                    page_number=chunk["page_number"],
+                    content=record["content"],
+                    page_number = record["page_number"],
                     embeddings=embedding.tolist(),
                 )
-                for chunk, embedding in zip(chunk_records,embeddings)
+                for record, embedding in zip(chunk_records,embeddings)
             ]
 
 
