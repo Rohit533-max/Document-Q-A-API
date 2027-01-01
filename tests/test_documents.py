@@ -11,7 +11,6 @@ from app.database import get_db
 from app.main import app
 from app.security import get_current_user
 
-
 def make_pdf():
     writer = PdfWriter()
     writer.add_blank_page(width=72, height=72)
